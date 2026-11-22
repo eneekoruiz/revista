@@ -1,42 +1,57 @@
-# RAK$ CLUB MAGAZINE
+# RAK$ CLUB · Plataforma Digital y Revista
 
-[![CI — Build](https://github.com/eneekoruiz/revista/actions/workflows/ci.yml/badge.svg)](https://github.com/eneekoruiz/revista/actions/workflows/ci.yml)
-[![Live Demo](https://img.shields.io/badge/Demo-revista--omega.vercel.app-0070f3?style=flat&logo=vercel&logoColor=white)](https://revista-omega.vercel.app)
+Plataforma digital interactiva y revista editorial para la marca de eventos y club nocturno RAK$ CLUB, combinando modelado y animaciones 3D en tiempo real con gestión de contenidos desacoplada (Headless CMS).
 
-> 🌐 **Despliegue en vivo:** [https://revista-omega.vercel.app](https://revista-omega.vercel.app)
+- **Demo en vivo:** [revista-omega.vercel.app](https://revista-omega.vercel.app)
+- **Documentación de arquitectura:** [DeepWiki - revista](https://deepwiki.com/eneekoruiz/revista)
 
-Plataforma digital interactiva y revista oficial desarrollada para la promotora y marca de eventos **RAK$ CLUB**. Combina una experiencia visual con elementos 3D interactivos en tiempo real con un gestor de contenidos Headless (Sanity.io) que permite edición visual directa sin modificar código.
+## Propósito y Valor del Producto
 
-## Características técnicas
+Desarrollada para proyectar la identidad de marca de RAK$, la plataforma sirve como punto de encuentro entre la venta y anuncio de eventos musicales, entrevistas exclusivas a artistas y cultura de club. Ofrece una experiencia visual diferencial mediante gráficos 3D interactivos optimizados para navegador web.
 
-- **Experiencia 3D interactiva:** Modelos y animaciones renderizados en el navegador mediante React Three Fiber y Three.js.
-- **CMS Headless y edición visual:** Integración con Sanity.io (@sanity/visual-editing) para actualización de reportajes, portadas y contenidos con previsualización en tiempo real.
-- **Arquitectura frontend:** Construido sobre Next.js (App Router), TypeScript y Tailwind CSS.
-- **Optimización de rendimiento:** Carga bajo demanda de geometrías 3D y optimización de activos estáticos.
+- **Experiencia Inmersiva 3D:** Escena interactiva construida con Three.js y React Three Fiber con efectos de postprocesado (bloom, aberración cromática, grain) y renderizado adaptativo según la GPU del cliente.
+- **Gestión Editorial Headless:** Integración con Sanity CMS para publicación y actualización en tiempo real de artículos, galerías fotográficas de eventos y programación de DJs sin necesidad de redesplegar.
+- **Animaciones y Tipografía Dinámica:** Coreografías de scroll y transiciones cinéticas mediante GSAP ScrollTrigger con fuentes display fluidas (Anton, Bebas Neue, Inter).
 
-## Stack técnico
+## Stack Técnico
 
-- **Framework:** Next.js (App Router), React, TypeScript.
-- **Gráficos 3D:** React Three Fiber, @react-three/drei, Three.js.
-- **Gestor de contenidos (CMS):** Sanity Studio, @sanity/client, @sanity/visual-editing.
-- **Estilos:** Tailwind CSS, Framer Motion.
+- **Framework Web:** Next.js (App Router), React 19, TypeScript
+- **Gráficos 3D & Efectos:** Three.js, `@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`
+- **Animación & Estilos:** GSAP, Tailwind CSS, Styled Components
+- **Gestión de Contenido (CMS):** Sanity v3 (`sanity`, `next-sanity`), `@sanity/image-url`
+- **Calidad de Código:** ESLint, Prettier
 
-## Desarrollo local
+## Puesta en Marcha Local
 
-1. Instalar dependencias:
-   `ash
-   npm install
-   `
+### Prerrequisitos
 
-2. Configurar variables de entorno en .env.local:
-   `ash
-   NEXT_PUBLIC_SANITY_PROJECT_ID=tu_project_id
-   NEXT_PUBLIC_SANITY_DATASET=production
-   `
+- Node.js 18+
+- Proyecto Sanity (público o de desarrollo)
 
-3. Iniciar el entorno de desarrollo:
-   `ash
-   npm run dev
-   `
+### Instalación
 
-El panel de gestión de contenidos de Sanity está integrado y se encuentra disponible en la ruta /studio.
+```bash
+git clone https://github.com/eneekoruiz/revista.git
+cd revista
+npm install
+```
+
+### Variables de Entorno
+
+Crear `.env.local`:
+
+```dotenv
+NEXT_PUBLIC_SANITY_PROJECT_ID=your-project-id
+NEXT_PUBLIC_SANITY_DATASET=production
+SANITY_API_READ_TOKEN=your-optional-read-token
+```
+
+### Ejecución
+
+```bash
+# Iniciar servidor de desarrollo
+npm run dev
+
+# Compilar para producción
+npm run build
+```
