@@ -31,8 +31,53 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Scan tracked files for secrets and forbidden artifacts
+        run: |
+          node - <<'EOF'
+          const { execSync } = require('node:child_process');
+          const fs = require('node:fs');
+
+          const files = execSync('git ls-files', { encoding: 'utf8' })
+            .split(/\r?\n/)
+            .filter(Boolean);
+
+          const forbiddenFileRe = /(^|\/)\.env($|\.(?!example$|sample$))|\.(pem|key|pfx)$|credentials\.json$|service-account.*\.json$/i;
+          const secretPatterns = [
+            new RegExp('BEG' + 'IN (?:RSA|EC|DSA|OPENSSH|PGP) PRIV' + 'ATE KEY'),
+            new RegExp('(?:gh' + 'p_|git' + 'hub_pat_)[A-Za-z0-9_]{20,}'),
+            new RegExp('(?:sk_' + 'live_|rk_' + 'live_|' + ['sk', 'ant', ''].join('-') + ')[A-Za-z0-9_-]{20,}'),
+            new RegExp('AK' + 'IA[0-9A-Z]{16}'),
+          ];
+
+          const hits = [];
+          for (const file of files) {
+            if (forbiddenFileRe.test(file)) {
+              hits.push(`${file}: forbidden secret filename`);
+              continue;
+            }
+            if (file.startsWith('.github/workflows/') || !fs.existsSync(file)) continue;
+            const stat = fs.statSync(file);
+            if (!stat.isFile() || stat.size > 512 * 1024) continue;
+            const content = fs.readFileSync(file, 'utf8');
+            for (const re of secretPatterns) {
+              if (re.test(content)) {
+                hits.push(`${file}: matched ${re.source}`);
+              }
+            }
+          }
+
+          if (hits.length > 0) {
+            console.error('Secret scan failed:\n' + hits.join('\n'));
+            process.exit(1);
+          }
+          console.log(`Secret scan clean across ${files.length} tracked files.`);
+          EOF
+
       - name: Install dependencies
         run: npm ci
+
+      - name: Typecheck project
+        run: npx tsc --noEmit
 
       - name: Build project
         run: npm run build

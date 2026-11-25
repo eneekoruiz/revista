@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "healthcheck": "node scripts/verify-production-health.mjs"
   },
   "dependencies": {
     "@fontsource/anton": "^5.3.0",
