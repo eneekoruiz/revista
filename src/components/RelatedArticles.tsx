@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
-import { DEFAULT_ITEMS } from './BrutalistGallery'
+import { DEFAULT_ITEMS } from '@/lib/default-items'
 
 export default function RelatedArticles({ currentSlug }: { currentSlug: string }) {
   const related = DEFAULT_ITEMS.filter(item => item.slug !== currentSlug).slice(0, 3)
