@@ -1,13 +1,24 @@
 'use client'
 
 import { Canvas } from '@react-three/fiber'
-import { Suspense } from 'react'
-import { Environment } from '@react-three/drei'
+import { Component, Suspense, type ReactNode } from 'react'
+import { Environment, Lightformer } from '@react-three/drei'
 import { EffectComposer, Bloom, Vignette, ChromaticAberration } from '@react-three/postprocessing'
 import { BlendFunction } from 'postprocessing'
 import Airplane from './Airplane'
 
-export default function BrutalistCanvas() {
+// El 3D es decorativo: si falla (sin WebGL, modelo no disponible) la portada sigue en pie
+class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
+
+function Scene() {
   return (
     <div className="fixed inset-0 w-screen h-screen z-10 pointer-events-none overflow-hidden">
       <Canvas
@@ -23,7 +34,13 @@ export default function BrutalistCanvas() {
         <pointLight position={[-5, -5, -5]} intensity={2} color="#FC352E" />
         <pointLight position={[5, 2, -2]} intensity={2.0} color="#ffffff" />
 
-        <Environment preset="city" background={false} />
+        {/* Reflejos generados en local: sin descargas de servidores externos */}
+        <Environment resolution={256} background={false}>
+          <Lightformer intensity={2} position={[0, 4, 3]} scale={[8, 2, 1]} />
+          <Lightformer intensity={1.2} position={[-5, 0, 2]} rotation-y={Math.PI / 2} scale={[6, 3, 1]} />
+          <Lightformer intensity={1.2} position={[5, 1, 2]} rotation-y={-Math.PI / 2} scale={[6, 3, 1]} />
+          <Lightformer intensity={0.8} color="#FC352E" position={[0, -4, 2]} scale={[8, 2, 1]} />
+        </Environment>
 
         <EffectComposer multisampling={4}>
           <Bloom 
@@ -44,5 +61,13 @@ export default function BrutalistCanvas() {
         </Suspense>
       </Canvas>
     </div>
+  )
+}
+
+export default function BrutalistCanvas() {
+  return (
+    <SceneBoundary>
+      <Scene />
+    </SceneBoundary>
   )
 }

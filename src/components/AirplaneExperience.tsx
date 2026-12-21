@@ -3,7 +3,7 @@
 
 import React, { Suspense, useRef, useEffect, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Float, useGLTF, useProgress } from "@react-three/drei";
+import { Environment, Float, Lightformer, useGLTF, useProgress } from "@react-three/drei";
 import { EffectComposer, Bloom } from "@react-three/postprocessing";
 import * as THREE from "three";
 import gsap from "gsap";
@@ -104,7 +104,7 @@ function AirplaneChoreography() {
           clearcoatRoughness: 0.1,
           envMapIntensity: 1.5,
           emissive: new THREE.Color("#ffffff"),
-          emissiveIntensity: 0.15,
+          emissiveIntensity: 0.03,
         });
         mesh.castShadow = true;
         mesh.receiveShadow = true;
@@ -400,6 +400,15 @@ export default function AirplaneExperience({ globalSettings }: { globalSettings?
           {/* Ambient red fill from the left — subtle scene mood */}
           <pointLight position={[-3.2, 1.4, 4.5]} intensity={8} color="#FC352E" distance={40} />
           <pointLight position={[3, -2, 6]} intensity={2.2} color="#fff6e8" distance={24} />
+          {/* Estudio de luces generado en local: da al fuselaje metálico algo que reflejar */}
+          <Environment resolution={256} frames={1}>
+            <color attach="background" args={["#050505"]} />
+            <Lightformer intensity={3} position={[0, 5, 2]} rotation-x={Math.PI / 2} scale={[10, 1.5, 1]} />
+            <Lightformer intensity={1.5} position={[0, 2, 6]} scale={[9, 0.35, 1]} />
+            <Lightformer intensity={4} color="#FC352E" position={[-6, 0, 1]} rotation-y={Math.PI / 2} scale={[8, 2, 1]} />
+            <Lightformer intensity={1.2} position={[6, 1, 0]} rotation-y={-Math.PI / 2} scale={[8, 1, 1]} />
+            <Lightformer intensity={2} color="#FC352E" position={[0, -5, 0]} rotation-x={-Math.PI / 2} scale={[8, 3, 1]} />
+          </Environment>
           <AirplaneChoreography />
             <EffectComposer multisampling={4}>
               {/* Tight bloom — the bright white fuselage and red lights */}
