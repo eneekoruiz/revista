@@ -48,11 +48,20 @@
 }
 
 /* ─── BASE ─── */
+/* Sideways overflow is cut on the root only. On body it is clipped, not
+   hidden: hidden there would turn body into a scroll container and break
+   position: sticky (the hero's stage). */
+html {
+  overflow-x: hidden;
+}
+body {
+  overflow-x: clip;
+}
+
 html, body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-poppins), 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  overflow-x: hidden;
   width: 100%;
   min-height: 100dvh;
   margin: 0;
@@ -959,4 +968,16 @@ html, body {
 .rp-card-image-link .relative {
   position: absolute !important;
   inset: 0;
+}
+
+/* ─── HERO FLIGHT STAGE ───
+   The scroll track of the airplane: the hero sticks to the top while this
+   passes under it. Shorter on phones, where the flight is vertical. */
+.flight-stage {
+  height: calc(100svh + max(205vh, 1180px));
+}
+@media (max-width: 639px) {
+  .flight-stage {
+    height: calc(100svh + 170svh);
+  }
 }

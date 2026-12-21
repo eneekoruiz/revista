@@ -25,23 +25,31 @@ function getFlightProfile(width: number) {
   const isTablet = width >= 640 && width < 1024;
 
   if (isMobile) {
+    // Portrait: the screen is tall, so the flight is vertical. The plane
+    // starts large under the title, climbs across it in one slow roll and
+    // shrinks into the distance above it, then dives back at the camera
+    // and out at the bottom. It never sits small on top of the letters.
     return {
-      scale: 0.062,
-      startX: -0.55,
-      midX: 0.25,
-      exitX: 0.1,
-      startY: -0.05,
-      exitY: -12,
-      startZ: 3.8,
-      midZ: -5.8,
-      exitZ: 1.5,
-      arc: 2.15,
-      startFov: 53,
-      endFov: 62,
+      scale: 0.085,
+      startX: -0.7,
+      midX: 1.2,
+      exitX: 0,
+      startY: -3.9,
+      midY: 7.6,
+      exitY: -14,
+      startZ: 1.2,
+      midZ: -7,
+      exitZ: 4,
+      arc: 0.9,
+      rollCruise: -Math.PI * 2,
+      rollExit: -Math.PI * 2 - 0.14,
+      startFov: 50,
+      endFov: 58,
       startCameraZ: 20,
-      endCameraZ: 23,
-      cameraY: 0.18,
-      smoothing: 4.8,
+      endCameraZ: 22,
+      cameraY: 0.1,
+      smoothing: 6.5,
+      track: 1.7,
     };
   }
 
@@ -52,17 +60,21 @@ function getFlightProfile(width: number) {
       midX: 1.25,
       exitX: 0.1,
       startY: -0.05,
+      midY: -0.05,
       exitY: -16,
       startZ: 6,
       midZ: -8.5,
       exitZ: 2,
       arc: 2.6,
+      rollCruise: -Math.PI * 1.9,
+      rollExit: -Math.PI * 2.04,
       startFov: 43,
       endFov: 56,
       startCameraZ: 16,
       endCameraZ: 19.5,
       cameraY: 0.04,
-      smoothing: 5.1,
+      smoothing: 6,
+      track: 2.05,
     };
   }
 
@@ -72,17 +84,21 @@ function getFlightProfile(width: number) {
     midX: 2.3,
     exitX: 0.1,
     startY: 0,
+    midY: 0,
     exitY: -20,
     startZ: 8,
     midZ: -11,
     exitZ: 3,
     arc: 3,
+    rollCruise: -Math.PI * 1.9,
+    rollExit: -Math.PI * 2.04,
     startFov: 34,
     endFov: 51,
     startCameraZ: 12,
     endCameraZ: 16.5,
     cameraY: 0,
-    smoothing: 5.5,
+    smoothing: 6,
+    track: 2.05,
   };
 }
 
@@ -134,7 +150,10 @@ function AirplaneChoreography() {
       profile.exitX,
       exit
     );
-    const y = profile.startY + Math.sin(cruise * Math.PI) * profile.arc + exit * profile.exitY;
+    const cruiseY =
+      THREE.MathUtils.lerp(profile.startY, profile.midY, cruise) +
+      Math.sin(cruise * Math.PI) * profile.arc;
+    const y = THREE.MathUtils.lerp(cruiseY, profile.exitY, exit);
     const z = THREE.MathUtils.lerp(
       THREE.MathUtils.lerp(profile.startZ, profile.midZ, cruise),
       profile.exitZ,
@@ -144,8 +163,8 @@ function AirplaneChoreography() {
     groupRef.current.position.set(x, y, z);
 
     const roll = t < 0.66
-      ? THREE.MathUtils.lerp(0, -Math.PI * 1.9, cruise)
-      : THREE.MathUtils.lerp(-Math.PI * 1.9, -Math.PI * 2.04, exit);
+      ? THREE.MathUtils.lerp(0, profile.rollCruise, cruise)
+      : THREE.MathUtils.lerp(profile.rollCruise, profile.rollExit, exit);
 
     // Lerp FROM the cruise value so there is no additive fight — the
     // transition from loop to dive is a single smooth arc with no jerk.
@@ -203,6 +222,19 @@ function CameraRig() {
 
 export default function AirplaneExperience({ globalSettings }: { globalSettings?: HeroSettings }) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  // Phones get a lighter frame: no shadow pass (the background is black, it
+  // showed nothing), one bloom instead of two, no MSAA on the composer and a
+  // lower pixel-ratio cap. Dropped frames read as "cheap" far more than a
+  // softer glow does.
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const query = matchMedia("(max-width: 639px), (pointer: coarse)");
+    const update = () => setCompact(query.matches);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
   const [isActive, setIsActive] = useState(true);
   const [showIdleHint, setShowIdleHint] = useState(false);
   const [mounted, setMounted] = useState(false);
@@ -261,7 +293,7 @@ export default function AirplaneExperience({ globalSettings }: { globalSettings?
 
       if (isInsideAnimation && isStuck) {
         if (!idleTimer) {
-          idleTimer = setTimeout(() => setShowIdleHint(true), 3000);
+          idleTimer = setTimeout(() => setShowIdleHint(true), 4500);
         }
       } else {
         if (idleTimer) { clearTimeout(idleTimer); idleTimer = null; }
@@ -291,14 +323,17 @@ export default function AirplaneExperience({ globalSettings }: { globalSettings?
     scrollState.target = 0;
     scrollState.current = 0;
 
+    // The hero holds still with CSS position: sticky inside a taller stage
+    // (.flight-stage), not with a JS pin: on iOS momentum scrolling runs
+    // ahead of JavaScript and a pinned hero shook and let go late. The
+    // flight is smoothed once, in the frame loop (profile.smoothing), so
+    // the scroll link itself is nearly direct.
+    const stage = stageRef.current ?? el;
     const st = ScrollTrigger.create({
-      trigger: el,
+      trigger: stage,
       start: "top top",
-      end: () => `+=${Math.max(window.innerHeight * 2.05, 1180)}`,
-      pin: true,
-      pinSpacing: true,
-      scrub: 2.35,
-      anticipatePin: 1,
+      end: "bottom bottom",
+      scrub: 0.35,
       invalidateOnRefresh: true,
       fastScrollEnd: false,
       preventOverlaps: true,
@@ -330,7 +365,8 @@ export default function AirplaneExperience({ globalSettings }: { globalSettings?
   }, [shouldActivateTrigger]);
 
   return (
-    <div ref={containerRef} className="relative w-full bg-black overflow-hidden h-[100svh] min-h-[600px] md:h-[100vh]">
+    <div ref={stageRef} className="flight-stage relative w-full bg-black">
+    <div ref={containerRef} className="sticky top-0 w-full bg-black overflow-hidden h-[100svh] min-h-[600px] md:h-[100vh]">
 
       <div className={`absolute inset-0 flex flex-col items-center justify-center z-10 pointer-events-none select-none px-4 sm:px-6 transition-opacity duration-700 ${mounted ? "opacity-100" : "opacity-0"}`}>
         <h1 className="font-anton text-center uppercase leading-[0.86] md:leading-[0.88]" style={{ letterSpacing: "0" }}>
@@ -375,7 +411,7 @@ export default function AirplaneExperience({ globalSettings }: { globalSettings?
       <div className={`absolute inset-0 z-20 pointer-events-none transition-opacity duration-500 ${shouldActivateTrigger ? "opacity-100" : "opacity-0"}`}>
         <Canvas
           frameloop={isActive ? "always" : "never"}
-          dpr={[1.1, 1.65]}
+          dpr={compact ? [1, 1.5] : [1.1, 1.65]}
           gl={{
             antialias: true,
             alpha: true,
@@ -384,7 +420,7 @@ export default function AirplaneExperience({ globalSettings }: { globalSettings?
             toneMappingExposure: 1.12,
             outputColorSpace: THREE.SRGBColorSpace,
           }}
-          shadows
+          shadows={!compact}
         >
           <Suspense fallback={null}>
             <CameraRig />
@@ -393,7 +429,7 @@ export default function AirplaneExperience({ globalSettings }: { globalSettings?
           <directionalLight
             position={[8, 9, 7]}
             intensity={1.75}
-            castShadow
+            castShadow={!compact}
             shadow-mapSize={[1536, 1536]}
             shadow-bias={-0.00008}
           />
@@ -410,12 +446,18 @@ export default function AirplaneExperience({ globalSettings }: { globalSettings?
             <Lightformer intensity={2} color="#FC352E" position={[0, -5, 0]} rotation-x={-Math.PI / 2} scale={[8, 3, 1]} />
           </Environment>
           <AirplaneChoreography />
-            <EffectComposer multisampling={4}>
-              {/* Tight bloom — the bright white fuselage and red lights */}
-              <Bloom luminanceThreshold={0.55} luminanceSmoothing={0.3} height={480} intensity={1.8} />
-              {/* Wide soft halo — cinematic light bleed around the plane */}
-              <Bloom luminanceThreshold={0.85} luminanceSmoothing={0.9} height={200} intensity={0.6} />
-            </EffectComposer>
+            {compact ? (
+              <EffectComposer multisampling={0}>
+                <Bloom luminanceThreshold={0.6} luminanceSmoothing={0.4} height={360} intensity={1.6} />
+              </EffectComposer>
+            ) : (
+              <EffectComposer multisampling={4}>
+                {/* Tight bloom — the bright white fuselage and red lights */}
+                <Bloom luminanceThreshold={0.55} luminanceSmoothing={0.3} height={480} intensity={1.8} />
+                {/* Wide soft halo — cinematic light bleed around the plane */}
+                <Bloom luminanceThreshold={0.85} luminanceSmoothing={0.9} height={200} intensity={0.6} />
+              </EffectComposer>
+            )}
           </Suspense>
         </Canvas>
       </div>
@@ -480,6 +522,7 @@ export default function AirplaneExperience({ globalSettings }: { globalSettings?
           <span className="text-[#FC352E] font-bold" style={{ fontSize: "0.75rem" }}>↓</span>
         </div>
       </div>
+    </div>
     </div>
   );
 }
