@@ -8,6 +8,9 @@ export const metadata = {
   description: "Aportes y artículos de la comunidad RAK$ CLUB.",
 };
 
+/** Si no, los aportes aprobados no salen hasta el siguiente despliegue. */
+export const revalidate = 60;
+
 interface Contribution {
   _id: string;
   title: string;

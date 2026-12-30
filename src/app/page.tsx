@@ -1,8 +1,9 @@
 import AirplaneExperience from '@/components/AirplaneExperience'
 import BrutalistCanvas from '@/components/BrutalistCanvas'
 import Link from 'next/link'
-import { client, urlFor } from '@/sanity/client'
+import { client, photo } from '@/sanity/client'
 import type { Metadata } from 'next'
+import type { ComponentProps } from 'react'
 
 export const metadata: Metadata = {
   title: 'RAK$ CLUB | Revista de Cultura Urbana',
@@ -22,28 +23,26 @@ interface Article {
   author?: string
 }
 
-async function getArticles(): Promise<Article[]> {
-  if ((client.config().projectId ?? 'your-project-id') === 'your-project-id') return []
+/** Todo lo de la portada en una sola consulta. */
+async function getHome(): Promise<{ articles: Article[]; siteConfig?: ComponentProps<typeof AirplaneExperience>['globalSettings'] }> {
+  const nothing = { articles: [] }
+  if ((client.config().projectId ?? 'your-project-id') === 'your-project-id') return nothing
   return client
     .fetch(
-      `*[_type == "article" && status == "published" && isPinned == true] | order(publishedAt desc) {
-        _id, title, slug, publishedAt, excerpt, featuredImage, tags, author
+      `{
+        "articles": *[_type == "article" && status == "published" && isPinned == true] | order(publishedAt desc) {
+          _id, title, slug, publishedAt, excerpt, featuredImage, tags, author
+        },
+        "siteConfig": *[_type == "siteConfig"][0]
       }`
     )
-    .catch(() => [])
-}
-
-async function getSiteConfig() {
-  if ((client.config().projectId ?? 'your-project-id') === 'your-project-id') return null
-  return client
-    .fetch(`*[_type == "siteConfig"][0]`)
-    .catch(() => null)
+    .catch(() => nothing)
 }
 
 // ─── Article Card ─────────────────────────────────────────────────────────────
 function ArticleCard({ article, featured = false }: { article: Article; featured?: boolean }) {
   const imageUrl = article.featuredImage
-    ? urlFor(article.featuredImage).width(featured ? 1200 : 600).quality(90).url()
+    ? photo(article.featuredImage, featured ? 1200 : 600)
     : null
 
   const date = article.publishedAt
@@ -64,6 +63,7 @@ function ArticleCard({ article, featured = false }: { article: Article; featured
           <img
             src={imageUrl}
             alt={article.title}
+            loading="lazy"
             className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500 group-hover:scale-105"
           />
         </div>
@@ -119,8 +119,7 @@ function EmptyState() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 export default async function Home() {
-  const articles = await getArticles()
-  const siteConfig = await getSiteConfig()
+  const { articles, siteConfig } = await getHome()
   const [featured, ...rest] = articles
 
   return (

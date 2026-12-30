@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { urlFor } from "@/sanity/client";
+import { photo } from "@/sanity/client";
 
 // Sanity Types
 type SanityImage = {
@@ -85,12 +85,12 @@ export default function StrictGallery({ albums = [] }: { albums?: GalleryAlbum[]
     }
   };
 
-  // Helper to safely resolve image url (either from Sanity object or direct URL)
-  const resolveImageUrl = (img: SanityImage) => {
-    if (!img) return "";
-    if (img.asset?.url) return img.asset.url; // Unoptimized fallback URL or raw URL
+  // Las de Sanity, al ancho pedido (el original puede pesar varios MB); las de ejemplo, tal cual.
+  const resolveImageUrl = (img: SanityImage | undefined, width: number) => {
+    const url = img?.asset?.url;
+    if (url && !url.startsWith("https://cdn.sanity.io/")) return url;
     try {
-      return urlFor(img).width(1200).url(); // Optimized Sanity URL
+      return img ? photo(img, width) : "";
     } catch {
       return "";
     }
@@ -109,7 +109,7 @@ export default function StrictGallery({ albums = [] }: { albums?: GalleryAlbum[]
           <div className="relative z-10 w-full max-w-7xl mx-auto flex flex-wrap justify-center gap-12 pt-10">
             {displayAlbums.map((album, index) => {
               const isStack = album.images && album.images.length > 1;
-              const coverUrl = resolveImageUrl(album.images?.[0]);
+              const coverUrl = resolveImageUrl(album.images?.[0], 900);
               
               return (
                 <div
@@ -132,6 +132,7 @@ export default function StrictGallery({ albums = [] }: { albums?: GalleryAlbum[]
                     <img
                       src={coverUrl}
                       alt={album.title}
+                      loading="lazy"
                       className="w-full aspect-[4/5] object-cover grayscale hover:grayscale-0 transition-all duration-300"
                     />
                     
@@ -194,7 +195,7 @@ export default function StrictGallery({ albums = [] }: { albums?: GalleryAlbum[]
             <div className="w-full h-full max-w-7xl mx-auto flex items-center justify-center relative z-10">
               <img 
                 key={currentPhotoIndex}
-                src={resolveImageUrl(selectedAlbum.images[currentPhotoIndex])}
+                src={resolveImageUrl(selectedAlbum.images[currentPhotoIndex], 1600)}
                 alt={`${selectedAlbum.title} - Foto ${currentPhotoIndex + 1}`}
                 className="max-w-full max-h-full object-contain animate-[fade_0.5s_ease-out]"
                 style={{ filter: 'drop-shadow(0 20px 40px rgba(0,0,0,0.5))' }}

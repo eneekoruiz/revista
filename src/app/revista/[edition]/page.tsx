@@ -1,13 +1,17 @@
 import Link from 'next/link'
-import { client, urlFor } from '@/sanity/client'
+import { client, photo } from '@/sanity/client'
 import { notFound } from 'next/navigation'
+import { cache } from 'react'
 import type { Metadata } from 'next'
 import BrutalistSubscribe from '@/components/BrutalistSubscribe'
 
 export const revalidate = 60
 
+/** Sin esto, la página se rehace en cada visita y `revalidate` no cuenta para nada. */
+export const generateStaticParams = async () => []
+
 interface EditionPageProps {
-  params: { edition: string }
+  params: Promise<{ edition: string }>
 }
 
 interface Article {
@@ -29,7 +33,7 @@ interface EditionData {
 }
 
 export async function generateMetadata({ params }: EditionPageProps): Promise<Metadata> {
-  const edition = await client.fetch(`*[_type == "edition" && slug.current == $slug][0]{ title, description }`, { slug: params.edition })
+  const edition = await getEditionData((await params).edition)
   if (!edition) return { title: 'Edición no encontrada' }
   return {
     title: `${edition.title} | RAK$ CLUB`,
@@ -37,7 +41,7 @@ export async function generateMetadata({ params }: EditionPageProps): Promise<Me
   }
 }
 
-async function getEditionData(slug: string): Promise<EditionData | null> {
+const getEditionData = cache(async (slug: string): Promise<EditionData | null> => {
   if ((client.config().projectId ?? 'your-project-id') === 'your-project-id') return null
 
   // Fetch the edition and its related articles (articles that reference this edition)
@@ -49,12 +53,12 @@ async function getEditionData(slug: string): Promise<EditionData | null> {
       }
     }
   `, { slug }).catch(() => null)
-  
+
   return data
-}
+})
 
 export default async function EditionPage({ params }: EditionPageProps) {
-  const data = await getEditionData(params.edition)
+  const data = await getEditionData((await params).edition)
   
   if (!data) {
     notFound()
@@ -67,7 +71,7 @@ export default async function EditionPage({ params }: EditionPageProps) {
       <section className="px-6 md:px-12 py-12 max-w-6xl mx-auto flex flex-col md:flex-row gap-12 items-end">
         {data.coverImage && (
           <div className="w-full md:w-1/3 aspect-[3/4] bg-[#111] brutal-shadow border-4 border-[#FC352E]">
-            <img src={urlFor(data.coverImage).width(600).url()} alt={data.title} className="w-full h-full object-cover grayscale" />
+            <img src={photo(data.coverImage, 600)} alt={data.title} className="w-full h-full object-cover grayscale" />
           </div>
         )}
         <div className="w-full md:w-2/3">
@@ -96,7 +100,7 @@ export default async function EditionPage({ params }: EditionPageProps) {
                 <Link key={article._id} href={`/post/${article.slug.current}`} className={`group flex flex-col bg-black border border-white/10 hover:border-[#FC352E] transition-colors ${i === 0 ? 'md:col-span-2 md:flex-row' : ''}`}>
                   {article.featuredImage && (
                     <div className={`overflow-hidden bg-[#111] ${i === 0 ? 'md:w-1/2 h-64 md:h-full' : 'h-48'}`}>
-                      <img src={urlFor(article.featuredImage).width(800).url()} alt={article.title} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500 group-hover:scale-105" />
+                      <img src={photo(article.featuredImage, 800)} alt={article.title} loading="lazy" className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500 group-hover:scale-105" />
                     </div>
                   )}
                   <div className={`p-6 flex flex-col justify-center ${i === 0 && article.featuredImage ? 'md:w-1/2' : 'w-full'}`}>

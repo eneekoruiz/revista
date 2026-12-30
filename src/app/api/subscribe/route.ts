@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server'
+import { limiter, visitorOf } from '@/lib/limits'
+
+const allow = limiter(5, 100)
 
 export async function POST(request: Request) {
   try {
@@ -17,6 +20,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: 'El formato del correo electrónico no es válido.' },
         { status: 400 }
+      )
+    }
+
+    if (!allow(visitorOf(request))) {
+      return NextResponse.json(
+        { error: 'Demasiados intentos seguidos. Prueba otra vez dentro de una hora.' },
+        { status: 429 }
       )
     }
 

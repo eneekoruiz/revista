@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "node --test test/*.test.mjs",
     "healthcheck": "node scripts/verify-production-health.mjs"
   },
   "dependencies": {

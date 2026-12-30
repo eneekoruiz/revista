@@ -1,18 +1,16 @@
 import { NextResponse } from 'next/server';
 import { client } from '@/sanity/client';
+import { limiter, readContribution, visitorOf } from '@/lib/limits';
+
+const allow = limiter(5, 60);
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { title, contributorName, contributorLink, excerpt, content } = body;
-
-    // Validate minimal required fields
-    if (!title || !contributorName) {
-      return NextResponse.json(
-        { error: 'El título y tu nombre son obligatorios.' },
-        { status: 400 }
-      );
+    const read = readContribution(await request.json().catch(() => null));
+    if ('error' in read) {
+      return NextResponse.json({ error: read.error }, { status: 400 });
     }
+    const { title, contributorName, contributorLink, excerpt, content } = read.fields;
 
     // Check if Sanity API Token is configured
     if (!process.env.SANITY_API_TOKEN) {
@@ -20,6 +18,13 @@ export async function POST(request: Request) {
       return NextResponse.json(
         { error: 'Falta configurar el Token de Sanity en el servidor.' },
         { status: 500 }
+      );
+    }
+
+    if (!allow(visitorOf(request))) {
+      return NextResponse.json(
+        { error: 'Has enviado varios artículos seguidos. Prueba otra vez dentro de una hora.' },
+        { status: 429 }
       );
     }
 

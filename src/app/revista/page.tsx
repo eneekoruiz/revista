@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { client, urlFor } from '@/sanity/client'
+import { client, photo } from '@/sanity/client'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -24,27 +24,24 @@ interface Article {
   slug: { current: string }
   publishedAt: string
   excerpt?: string
-  featuredImage?: Record<string, unknown>
-  tags?: string[]
   author?: string
 }
 
-async function getData() {
-  if ((client.config().projectId ?? 'your-project-id') === 'your-project-id') return { editions: [], articles: [] }
+/** Las ediciones y el archivo, en una sola consulta. */
+async function getData(): Promise<{ editions: Edition[]; articles: Article[] }> {
+  const nothing = { editions: [], articles: [] }
+  if ((client.config().projectId ?? 'your-project-id') === 'your-project-id') return nothing
 
-  const editions = await client.fetch<Edition[]>(
-    `*[_type == "edition"] | order(releaseDate desc) {
-      _id, title, slug, releaseDate, coverImage, description
+  return client.fetch(
+    `{
+      "editions": *[_type == "edition"] | order(releaseDate desc) {
+        _id, title, slug, releaseDate, coverImage, description
+      },
+      "articles": *[_type == "article" && status == "published"] | order(publishedAt desc) {
+        _id, title, slug, publishedAt, excerpt, author
+      }
     }`
-  ).catch(() => [])
-
-  const articles = await client.fetch<Article[]>(
-    `*[_type == "article" && status == "published"] | order(publishedAt desc) {
-      _id, title, slug, publishedAt, excerpt, featuredImage, tags, author
-    }`
-  ).catch(() => [])
-
-  return { editions, articles }
+  ).catch(() => nothing)
 }
 
 export default async function RevistaPage() {
@@ -81,7 +78,7 @@ export default async function RevistaPage() {
                 <Link key={ed._id} href={`/revista/${ed.slug.current}`} className="group block">
                   <div className="bg-[#111] aspect-[3/4] relative overflow-hidden brutal-shadow border-2 border-white/5 group-hover:border-[#FC352E] transition-colors">
                     {ed.coverImage ? (
-                      <img src={urlFor(ed.coverImage).width(600).url()} alt={ed.title} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" />
+                      <img src={photo(ed.coverImage, 600)} alt={ed.title} loading="lazy" className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-500" />
                     ) : (
                       <div className="absolute inset-0 flex items-center justify-center">
                         <span className="text-white/10 font-anton text-6xl rotate-[-45deg]">RAK$</span>

@@ -11,6 +11,9 @@ import RelatedArticles from '@/components/RelatedArticles'
 
 export const revalidate = 60
 
+/** Sin esto, cada visita preguntaba a Sanity: `revalidate` solo vale para las páginas que se pueden guardar. */
+export const generateStaticParams = async () => []
+
 // ── Next.js 15+: params is now a Promise ──
 type Props = { params: Promise<{ slug: string }> }
 

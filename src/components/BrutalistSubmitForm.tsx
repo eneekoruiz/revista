@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { LONGEST } from "@/lib/limits";
 
 export default function BrutalistSubmitForm() {
   const [formData, setFormData] = useState({
@@ -87,6 +88,7 @@ export default function BrutalistSubmitForm() {
               <input
                 id="title"
                 name="title"
+                maxLength={LONGEST.title}
                 type="text"
                 required
                 value={formData.title}
@@ -104,6 +106,7 @@ export default function BrutalistSubmitForm() {
               <input
                 id="contributorName"
                 name="contributorName"
+                maxLength={LONGEST.contributorName}
                 type="text"
                 required
                 value={formData.contributorName}
@@ -122,6 +125,7 @@ export default function BrutalistSubmitForm() {
             <input
               id="contributorLink"
               name="contributorLink"
+              maxLength={LONGEST.contributorLink}
               type="url"
               value={formData.contributorLink}
               onChange={handleChange}
@@ -138,6 +142,7 @@ export default function BrutalistSubmitForm() {
             <input
               id="excerpt"
               name="excerpt"
+              maxLength={LONGEST.excerpt}
               type="text"
               value={formData.excerpt}
               onChange={handleChange}
@@ -154,6 +159,7 @@ export default function BrutalistSubmitForm() {
             <textarea
               id="content"
               name="content"
+              maxLength={LONGEST.content}
               rows={6}
               value={formData.content}
               onChange={handleChange}
